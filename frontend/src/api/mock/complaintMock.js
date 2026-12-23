@@ -1,3 +1,4 @@
+import { DEPARTMENT_FOR } from '../../constants/complaint'
 const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const complaints = [
@@ -32,6 +33,17 @@ const notifications = [
     { id: 2, unread: true, title: 'Crew dispatched', text: 'Water pipe leakage (CVC-2026-003988): a repair crew is on the way.', time: 'Yesterday' },
     { id: 3, unread: true, title: 'Rate the resolution', text: 'Garbage not collected for 4 days was marked resolved. Tell us how it went.', time: '2 days ago' },
     { id: 4, unread: false, title: 'Complaint received', text: 'Open drain near school (CVC-2026-003851) is waiting for review.', time: '8 Dec' },
+]
+let nextId = 4400
+
+const categoryRules = [
+    { cat: 'Roads', words: ['pothole', 'road', 'crack', 'speed breaker', 'zebra', 'footpath', 'bus stand'] },
+    { cat: 'Electricity', words: ['street light', 'streetlight', 'light', 'lamp', 'wire', 'transformer', 'electric'] },
+    { cat: 'Sanitation', words: ['garbage', 'waste', 'dustbin', 'trash', 'litter', 'smell'] },
+    { cat: 'Water', words: ['water', 'pipe', 'leak', 'tap', 'supply'] },
+    { cat: 'Drainage', words: ['drain', 'sewage', 'waterlogging', 'overflow', 'manhole'] },
+    { cat: 'Parks', words: ['park', 'tree', 'garden', 'branch'] },
+    { cat: 'Traffic', words: ['traffic', 'parking', 'signal', 'jam'] },
 ]
 export const mockComplaintApi = {
     async getMine() {
@@ -92,6 +104,93 @@ export const mockComplaintApi = {
 
     async submitFeedback() {
         await delay(300)
+        return { ok: true }
+    },
+    async suggest({ description }) {
+        await delay(500)
+        const text = description.toLowerCase()
+        let best = { cat: 'Other', hits: 0 }
+        for (const r of categoryRules) {
+            const hits = r.words.filter((w) => text.includes(w)).length
+            if (hits > best.hits) best = { cat: r.cat, hits }
+        }
+        const high = /school|hospital|accident|child|urgent|danger|open manhole|fire/.test(text)
+        const low = /faded|paint|minor|small|cosmetic/.test(text)
+        return {
+            category: best.cat,
+            department: DEPARTMENT_FOR[best.cat],
+            confidence: best.hits ? Math.min(0.97, 0.7 + best.hits * 0.08) : 0.4,
+            priority: high ? 'HIGH' : low ? 'LOW' : 'MEDIUM',
+            priorityReason: high
+                ? 'Mentions a safety risk, a school or a hospital'
+                : low ? 'Looks like a minor or cosmetic issue' : 'No urgent risk mentioned',
+        }
+    },
+
+    async findSimilar({ description }) {
+        await delay(400)
+        const text = description.toLowerCase()
+        if (/pothole|bus stand/.test(text)) {
+            return [{ id: 'CVC-2026-004218', title: 'Large pothole near bus stand', status: 'IN_PROGRESS', distanceM: 120 }]
+        }
+        if (/street ?light/.test(text)) {
+            return [{ id: 'CVC-2026-004172', title: 'Street light not working', status: 'PENDING', distanceM: 85 }]
+        }
+        return []
+    },
+
+    async create(data) {
+        await delay(700)
+        const id = `CVC-2026-00${nextId++}`
+        const text = data.description.trim()
+        complaints.unshift({
+            id,
+            title: text.length > 60 ? text.slice(0, 60) + '…' : text,
+            category: data.category,
+            location: `${data.lat.toFixed(4)}, ${data.lng.toFixed(4)}`,
+            status: 'PENDING',
+            createdAt: new Date().toISOString().slice(0, 10),
+        })
+        return { id }
+    },
+
+    async addSupport() {
+        await delay(300)
+        return { ok: true }
+    },
+    async getById(id) {
+        await delay(400)
+        const c = complaints.find((x) => x.id.toLowerCase() === String(id).toLowerCase())
+        if (!c) throw new Error('NOT_FOUND')
+
+        const department = DEPARTMENT_FOR[c.category] ?? 'Public Works'
+        const stages = [
+            { label: 'Complaint submitted', detail: `Received with ID ${c.id}` },
+            { label: 'Routed to department', detail: `Sent to ${department}` },
+            { label: 'Officer assigned', detail: 'An officer has taken up your complaint' },
+            { label: 'Work in progress', detail: 'The field team is working on the issue' },
+            { label: 'Resolved', detail: 'The issue has been fixed' },
+        ]
+        const doneCount = { PENDING: 2, IN_PROGRESS: 3, RESOLVED: 5 }[c.status] ?? 2
+        const timeline = stages.map((s, i) => ({
+            ...s,
+            state: i < doneCount ? 'done' : i === doneCount ? 'current' : 'todo',
+            at: i < doneCount ? c.createdAt : null,
+        }))
+
+        return {
+            ...c,
+            description: c.description ?? c.title,
+            department,
+            priority: c.priority ?? 'MEDIUM',
+            supporters: 3,
+            officer: c.status === 'PENDING' ? null : 'Officer R. Sharma',
+            timeline,
+        }
+    },
+
+    async sendReminder() {
+        await delay(400)
         return { ok: true }
     },
 }

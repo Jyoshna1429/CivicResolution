@@ -10,4 +10,15 @@ export const realComplaintApi = {
     getFeedbackPending: () => http.get('/complaints/feedback-pending').then((res) => res.data),
     submitFeedback: (id, rating) =>
         http.post(`/complaints/${id}/feedback`, { rating }).then((res) => res.data),
+    suggest: (data) => http.post('/ai/suggest', data).then((res) => res.data),
+    findSimilar: (data) => http.post('/complaints/similar', data).then((res) => res.data),
+    addSupport: (id) => http.post(`/complaints/${id}/support`).then((res) => res.data),
+    create: (data) => {
+        const body = new FormData()
+        ;['description', 'category', 'department', 'priority', 'lat', 'lng'].forEach((k) => body.append(k, data[k]))
+        if (data.photo) body.append('photo', data.photo)
+        return http.post('/complaints', body).then((res) => res.data)
+    },
+    getById: (id) => http.get(`/complaints/${id}`).then((res) => res.data),
+    sendReminder: (id) => http.post(`/complaints/${id}/reminder`).then((res) => res.data),
 }
