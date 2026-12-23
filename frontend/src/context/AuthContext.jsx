@@ -1,0 +1,35 @@
+import { createContext, useContext, useState } from 'react'
+import { authApi } from '../api'
+
+const AuthContext = createContext(null)
+
+export const useAuth = () => useContext(AuthContext)
+
+export function AuthProvider({ children }) {
+    const [user, setUser] = useState(() =>
+        JSON.parse(localStorage.getItem('user') || 'null')
+    )
+
+    const login = async (credentials) => {
+        const { token, user } = await authApi.login(credentials)
+        localStorage.setItem('token', token)
+        localStorage.setItem('user', JSON.stringify(user))
+        setUser(user)
+    }
+
+    const register = (data) => authApi.register(data)
+
+    const logout = () => {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        setUser(null)
+    }
+
+    return (
+        <AuthContext.Provider
+            value={{ user, login, register, logout, isAuthenticated: !!user }}
+        >
+            {children}
+        </AuthContext.Provider>
+    )
+}
