@@ -57,7 +57,7 @@
     .kenburns, .fade-up, .auth-gradient, .blob { animation: none; }
 }
 @theme {
-    --font-sans: "Noto Sans", system-ui, sans-serif;
+    --font-sans: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Noto Naskh Arabic', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek', sans-serif;
     --color-navy-950: #0B1F4D;
     --color-navy-700: #0F2A6B;
     --color-navy-50: #F3F5FA;

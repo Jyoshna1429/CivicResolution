@@ -1,0 +1,35 @@
+{
+  "common": { "language": "Language" },
+  "nav": {
+    "dashboard": "Dashboard",
+    "report": "Report a problem",
+    "myComplaints": "My complaints",
+    "track": "Track complaint",
+    "notifications": "Notifications",
+    "map": "Complaints near you",
+    "help": "Help",
+    "profile": "Profile"
+  },
+  "report": {
+    "title": "Report a problem",
+    "subtitle": "Tell us what is wrong and where. We suggest the category and department, and you can change them.",
+    "describeTitle": "Describe the problem",
+    "describeLabel": "What is the problem?",
+    "placeholder": "e.g. Big hole in the road near the Sector 5 bus stop. Two-wheelers are swerving to avoid it.",
+    "photoTitle": "Add a photo (optional)",
+    "locationTitle": "Mark the location",
+    "submit": "Submit complaint",
+    "submitting": "Submitting…",
+    "cancel": "Cancel",
+    "mic": {
+      "language": "Speak in",
+      "start": "Speak your complaint",
+      "stop": "Stop listening",
+      "listening": "Listening… speak now",
+      "unsupported": "Voice typing is not supported in this browser. Please use Chrome or Edge, or type your complaint.",
+      "noLanguage": "Voice typing is not available for this language yet. Please type your complaint.",
+      "denied": "Microphone access was blocked. Allow it in your browser settings to use voice typing.",
+      "failed": "We could not hear you. Please try again."
+    }
+  }
+}

@@ -1,21 +1,21 @@
 import { NavLink } from 'react-router-dom'
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined'
 import ListAltOutlined from '@mui/icons-material/ListAltOutlined'
-import AddCircleOutline from '@mui/icons-material/AddCircleOutline'
+import AddCircleOutlined from '@mui/icons-material/AddCircleOutlined'
 import Search from '@mui/icons-material/Search'
 import NotificationsNone from '@mui/icons-material/NotificationsNone'
 import MapOutlined from '@mui/icons-material/MapOutlined'
-import HelpOutline from '@mui/icons-material/HelpOutline'
+import HelpOutlined from '@mui/icons-material/HelpOutlined'
 import PersonOutlined from '@mui/icons-material/PersonOutlined'
 
 const nav = [
     { to: '/', label: 'Dashboard', Icon: DashboardOutlined },
     { to: '/complaints', label: 'My complaints', Icon: ListAltOutlined, count: 12 },
-    { to: '/complaints/new', label: 'Report a problem', Icon: AddCircleOutline },
+    { to: '/complaints/new', label: 'Report a problem', Icon: AddCircleOutlined },
     { to: '/track', label: 'Track complaint', Icon: Search },
     { to: '/notifications', label: 'Notifications', Icon: NotificationsNone, count: 3 },
     { to: '/map', label: 'Complaint map', Icon: MapOutlined },
-    { to: '/help', label: 'Help & FAQs', Icon: HelpOutline },
+    { to: '/help', label: 'Help & FAQs', Icon: HelpOutlined },
     { to: '/profile', label: 'Profile & settings', Icon: PersonOutlined },
 ]
 

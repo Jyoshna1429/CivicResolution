@@ -5,6 +5,7 @@ import EmailOutlined from '@mui/icons-material/EmailOutlined'
 import { useAuth } from '../context/AuthContext'
 import AuthLayout from '../components/AuthLayout'
 import PasswordField from '../components/PasswordField'
+import { homeFor } from '../constants/roles'
 
 export default function Login() {
     const { login } = useAuth()
@@ -20,8 +21,8 @@ export default function Login() {
         setError('')
         setLoading(true)
         try {
-            await login(form)
-            navigate('/')
+            const user = await login({ ...form, audience: 'citizen' })
+            navigate(homeFor(user.role))
         } catch (err) {
             setError(err.response?.data?.message || 'Login failed')
         } finally {
@@ -56,10 +57,16 @@ export default function Login() {
                     {loading ? <CircularProgress size={24} color="inherit" /> : 'Sign in'}
                 </Button>
 
-                <p className="text-sm text-center text-gray-600">
+                <p className="text-center text-sm text-gray-600">
                     New here?{' '}
-                    <Link to="/register" className="text-blue-600 font-medium hover:underline">
+                    <Link to="/register" className="font-medium text-navy-700 hover:underline">
                         Create an account
+                    </Link>
+                </p>
+                <p className="text-center text-sm text-gray-600">
+                    Government staff?{' '}
+                    <Link to="/staff/login" className="font-medium text-navy-700 hover:underline">
+                        Staff sign-in
                     </Link>
                 </p>
             </form>

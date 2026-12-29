@@ -9,7 +9,7 @@ export const theme = createTheme({
     },
     shape: { borderRadius: 8 },
     typography: {
-        fontFamily: '"Noto Sans", system-ui, sans-serif',
+        fontFamily: "'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Noto Naskh Arabic', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek', sans-serif",
         button: { textTransform: 'none', fontWeight: 600 },
     },
     components: {

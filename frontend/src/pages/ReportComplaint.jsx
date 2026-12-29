@@ -4,11 +4,16 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@mui/material'
 import WarningAmber from '@mui/icons-material/WarningAmber'
+import Mic from '@mui/icons-material/Mic'
+import Stop from '@mui/icons-material/Stop'
 import { complaintApi } from '../api'
 import { CATEGORIES, DEPARTMENTS, DEPARTMENT_FOR, PRIORITIES } from '../constants/complaint'
 import useDebounce from '../hooks/useDebounce'
+import useSpeechToText from '../hooks/useSpeechToText'
+import { LANGUAGES } from '../i18n/languages'
 import LocationPicker from '../components/LocationPicker'
 import StatusChip from '../components/StatusChip'
 
@@ -42,8 +47,10 @@ function Section({ n, title, children }) {
 
 export default function ReportComplaint() {
     const navigate = useNavigate()
+    const { t, i18n } = useTranslation()
+
     const {
-        register, handleSubmit, watch, setValue,
+        register, handleSubmit, watch, setValue, getValues,
         formState: { errors, dirtyFields, isSubmitting },
     } = useForm({
         resolver: zodResolver(schema),
@@ -60,6 +67,28 @@ export default function ReportComplaint() {
     const [aiLoading, setAiLoading] = useState(false)
     const [preview, setPreview] = useState(null)
 
+    // Voice typing
+    const [speechLang, setSpeechLang] = useState(i18n.resolvedLanguage)
+    useEffect(() => setSpeechLang(i18n.resolvedLanguage), [i18n.resolvedLanguage])
+    const speechCode = LANGUAGES.find((l) => l.code === speechLang)?.speech ?? null
+    const mic = useSpeechToText({
+        lang: speechCode,
+        onText: (txt) =>
+            setValue('description', `${getValues('description')} ${txt}`.trim(), {
+                shouldDirty: true,
+                shouldValidate: true,
+            }),
+    })
+    const micMessage = !mic.supported
+        ? t('report.mic.unsupported')
+        : !speechCode
+            ? t('report.mic.noLanguage')
+            : mic.listening
+                ? t('report.mic.listening')
+                : mic.error
+                    ? t(`report.mic.${mic.error}`)
+                    : ''
+
     useEffect(() => {
         if (!debounced || debounced.trim().length < 15) {
             setSuggestion(null)
@@ -68,7 +97,12 @@ export default function ReportComplaint() {
         }
         let cancelled = false
         setAiLoading(true)
-        const payload = { description: debounced, lat: location?.lat, lng: location?.lng }
+        const payload = {
+            description: debounced,
+            lat: location?.lat,
+            lng: location?.lng,
+            language: i18n.resolvedLanguage,
+        }
         Promise.all([complaintApi.suggest(payload), complaintApi.findSimilar(payload)])
             .then(([s, sim]) => {
                 if (cancelled) return
@@ -104,6 +138,7 @@ export default function ReportComplaint() {
                 priority: v.priority,
                 lat: v.location.lat,
                 lng: v.location.lng,
+                language: i18n.resolvedLanguage,
                 photo: v.photo?.[0] ?? null,
             })
             toast.success(`Complaint ${id} submitted`)
@@ -115,30 +150,56 @@ export default function ReportComplaint() {
 
     return (
         <div className="mx-auto max-w-6xl">
-            <h1 className="text-2xl font-bold text-navy-700">Report a problem</h1>
-            <p className="mb-6 mt-1 text-gray-600">
-                Tell us what is wrong and where. We suggest the category and department, and you can change them.
-            </p>
+            <h1 className="text-2xl font-bold text-navy-700">{t('report.title')}</h1>
+            <p className="mb-6 mt-1 text-gray-600">{t('report.subtitle')}</p>
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-wrap items-start gap-6">
                 <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
 
-                    <Section n={1} title="Describe the problem">
-                        <label htmlFor="description" className={label}>What is the problem?</label>
+                    <Section n={1} title={t('report.describeTitle')}>
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <label htmlFor="description" className={`${label} mb-0`}>{t('report.describeLabel')}</label>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <label htmlFor="speech-lang" className="sr-only">{t('report.mic.language')}</label>
+                                <select
+                                    id="speech-lang"
+                                    value={speechLang}
+                                    onChange={(e) => setSpeechLang(e.target.value)}
+                                    className="h-10 rounded-lg border-[1.5px] border-slate-400 bg-white px-2 text-[13px]"
+                                >
+                                    {LANGUAGES.map((l) => (
+                                        <option key={l.code} value={l.code} disabled={!l.speech}>{l.native}</option>
+                                    ))}
+                                </select>
+                                <button
+                                    type="button"
+                                    onClick={mic.listening ? mic.stop : mic.start}
+                                    disabled={!mic.supported || !speechCode}
+                                    aria-pressed={mic.listening}
+                                    className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${
+                                        mic.listening ? 'animate-pulse bg-red-800' : 'bg-navy-700'
+                                    }`}
+                                >
+                                    {mic.listening ? <Stop fontSize="small" /> : <Mic fontSize="small" />}
+                                    {mic.listening ? t('report.mic.stop') : t('report.mic.start')}
+                                </button>
+                            </div>
+                        </div>
                         <textarea
                             id="description"
                             rows={4}
                             {...register('description')}
-                            placeholder="e.g. Big hole in the road near the Sector 5 bus stop. Two-wheelers are swerving to avoid it."
+                            placeholder={t('report.placeholder')}
                             className="w-full rounded-lg border-[1.5px] border-slate-400 p-3 text-sm"
                         />
+                        <p role="status" aria-live="polite" className="mt-1 text-[13px] text-gray-600">{micMessage}</p>
                         <div className="flex justify-between">
                             {errors.description ? <p role="alert" className={errText}>{errors.description.message}</p> : <span />}
                             <span className="mt-1 text-xs text-gray-600">{description.length} characters</span>
                         </div>
                     </Section>
 
-                    <Section n={2} title="Add a photo (optional)">
+                    <Section n={2} title={t('report.photoTitle')}>
                         <input
                             type="file"
                             accept="image/*"
@@ -155,7 +216,7 @@ export default function ReportComplaint() {
                         {preview && <img src={preview} alt="Preview of your photo" className="mt-3 max-h-56 rounded-[10px] object-cover" />}
                     </Section>
 
-                    <Section n={3} title="Mark the location">
+                    <Section n={3} title={t('report.locationTitle')}>
                         <LocationPicker
                             value={location}
                             onChange={(v) => setValue('location', v, { shouldValidate: true })}
@@ -169,13 +230,13 @@ export default function ReportComplaint() {
                             disabled={isSubmitting}
                             className="min-h-12 cursor-pointer rounded-[10px] bg-saffron-500 px-7 text-base font-bold text-navy-700 disabled:opacity-60"
                         >
-                            {isSubmitting ? 'Submitting…' : 'Submit complaint'}
+                            {isSubmitting ? t('report.submitting') : t('report.submit')}
                         </button>
                         <Link
                             to="/"
                             className="inline-flex min-h-12 items-center rounded-[10px] border-[1.5px] border-navy-700 px-6 text-base font-semibold text-navy-700 no-underline"
                         >
-                            Cancel
+                            {t('report.cancel')}
                         </Link>
                     </div>
                 </div>

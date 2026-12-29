@@ -1,11 +1,15 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { homeFor } from '../constants/roles'
 
-export default function ProtectedRoute({ children, roles }) {
-    const { user, isAuthenticated } = useAuth()
+export default function ProtectedRoute({ roles, loginPath = '/login', children }) {
+    const { user } = useAuth()
+    const location = useLocation()
 
-    if (!isAuthenticated) return <Navigate to="/login" replace />
-    if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
+    if (!user) return <Navigate to={loginPath} state={{ from: location }} replace />
+
+    const role = user.role || 'CITIZEN'
+    if (roles && !roles.includes(role)) return <Navigate to={homeFor(role)} replace />
 
     return children
 }
