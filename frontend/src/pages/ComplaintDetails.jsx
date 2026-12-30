@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Skeleton } from '@mui/material'
+import { Alert, Skeleton } from '@mui/material'
 import Check from '@mui/icons-material/Check'
 import { complaintApi } from '../api'
 import StatusChip from '../components/StatusChip'
+import RatingBox from '../components/RatingBox'
 
 const PRIORITY_LABEL = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' }
+const RATING_LABEL = { HAPPY: 'Satisfied', NEUTRAL: 'Okay', NOT_SATISFIED: 'Not satisfied' }
 
 function Fact({ term, children }) {
     return (
@@ -23,11 +25,16 @@ export default function ComplaintDetails() {
     const [error, setError] = useState(false)
     const [sending, setSending] = useState(false)
 
+    const load = useCallback(
+        () => complaintApi.getById(id).then(setData).catch(() => setError(true)),
+        [id]
+    )
+
     useEffect(() => {
         setData(null)
         setError(false)
-        complaintApi.getById(id).then(setData).catch(() => setError(true))
-    }, [id])
+        load()
+    }, [load])
 
     const remind = async () => {
         setSending(true)
@@ -61,6 +68,8 @@ export default function ComplaintDetails() {
         )
     }
 
+    const photos = data.proof?.photos ?? []
+
     return (
         <div className="mx-auto max-w-6xl">
             <Link to="/complaints" className="text-sm font-semibold text-navy-700 underline">
@@ -71,6 +80,12 @@ export default function ComplaintDetails() {
                 <h1 className="text-2xl font-bold text-navy-700">{data.id}</h1>
                 <StatusChip status={data.status} />
             </div>
+
+            {data.reopened && data.status !== 'RESOLVED' && (
+                <Alert severity="info" className="mb-5">
+                    You reopened this complaint. It has been sent back to the department.
+                </Alert>
+            )}
 
             <div className="flex flex-wrap items-start gap-6">
                 <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-6">
@@ -83,19 +98,38 @@ export default function ComplaintDetails() {
                             <Fact term="Priority">{PRIORITY_LABEL[data.priority] ?? data.priority}</Fact>
                             <Fact term="Filed on">{data.createdAt}</Fact>
                             <Fact term="Location">{data.location}</Fact>
+                            <Fact term="Ward">{data.ward}</Fact>
                             <Fact term="Assigned to">{data.officer ?? 'Not assigned yet'}</Fact>
                             <Fact term="People supporting">{data.supporters}</Fact>
                         </dl>
                     </section>
 
                     <section className="rounded-xl border border-slate-200 bg-white px-5 py-[18px]">
-                        <h2 className="mb-1 text-lg font-bold text-navy-700">What can you do?</h2>
                         {data.status === 'RESOLVED' ? (
-                            <p className="text-sm text-gray-700">
-                                This complaint is resolved. You can rate the resolution from the feedback card on your dashboard.
-                            </p>
+                            <>
+                                <h2 className="mb-2 text-lg font-bold text-navy-700">Resolution</h2>
+                                {data.proof?.note && <p className="mb-3 text-[15px] text-gray-800">{data.proof.note}</p>}
+                                {photos.length > 0 && (
+                                    <div className="mb-3 grid grid-cols-2 gap-3">
+                                        {photos.map((p) => (
+                                            <figure key={p.src} className="m-0">
+                                                <img src={p.src} alt={`${p.label} photo of the work`} className="h-40 w-full rounded-lg object-cover" />
+                                                <figcaption className="mt-1 text-xs text-gray-600">{p.label}</figcaption>
+                                            </figure>
+                                        ))}
+                                    </div>
+                                )}
+                                {data.rating ? (
+                                    <p className="rounded-lg bg-green-100 p-3 text-sm font-medium text-green-800">
+                                        Thank you. You rated this: {RATING_LABEL[data.rating.value]}.
+                                    </p>
+                                ) : (
+                                    <RatingBox id={data.id} onDone={load} />
+                                )}
+                            </>
                         ) : (
                             <>
+                                <h2 className="mb-1 text-lg font-bold text-navy-700">What can you do?</h2>
                                 <p className="mb-3 text-sm text-gray-700">
                                     Not getting a response? Send a reminder to the department.
                                 </p>

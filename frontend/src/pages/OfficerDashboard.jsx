@@ -136,6 +136,11 @@ export default function OfficerDashboard() {
                                             <div className="mt-1 text-xs text-gray-600">
                                                 AI: {t.ai.category} {Math.round(t.ai.confidence * 100)}%
                                             </div>
+                                            {t.reopened && (
+                                                <div className="mt-1 text-xs font-bold text-red-800">
+                                                    Reopened by citizen: {t.reopenReason || 'not satisfied'}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3"><PriorityBadge priority={t.priority} /></td>
                                         <td className="px-4 py-3">

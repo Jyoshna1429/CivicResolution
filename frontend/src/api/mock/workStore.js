@@ -4,12 +4,11 @@ import { hoursAgo } from '../../utils/time'
 export const SLA_HOURS = { HIGH: 24, MEDIUM: 72, LOW: 120 }
 
 export const workers = [
-    { id: 'staff-2', name: 'Anil Das', ward: 'Ward 1 (North East)' },
-    { id: 'w-2', name: 'Bikash Rout', ward: 'Ward 1 (North East)' },
-    { id: 'w-3', name: 'Sunita Behera', ward: 'Ward 1 (North East)' },
-    { id: 'w-4', name: 'Prakash Jena', ward: 'Ward 1 (North East)' },
+    { id: 'staff-2', name: 'Anil Das', phone: '98000 10002', ward: 'Ward 1 (North East)', available: true },
+    { id: 'w-2', name: 'Bikash Rout', phone: '98000 10003', ward: 'Ward 1 (North East)', available: true },
+    { id: 'w-3', name: 'Sunita Behera', phone: '98000 10004', ward: 'Ward 1 (North East)', available: true },
+    { id: 'w-4', name: 'Prakash Jena', phone: '98000 10005', ward: 'Ward 1 (North East)', available: false },
 ]
-
 const [LAT, LNG] = DEFAULT_CENTER
 
 function make(n, title, description, category, priority, status, hours, assignedTo, supporters, aiConfidence, extra = {}) {
@@ -52,3 +51,25 @@ export const tasks = [
     make(4190, 'Pothole outside temple gate', 'Pothole filled with water, hard to see at night.', 'Roads', 'HIGH', 'ASSIGNED', 30, 'w-3', 4, 0.92),
     make(4211, 'Pothole near the old post office', 'Small pothole on the corner.', 'Roads', 'MEDIUM', 'RESOLVED', 120, 'w-2', 1, 0.8),
 ]
+export function addTask(f) {
+    const createdAt = Date.now()
+    tasks.unshift({
+        id: f.id,
+        title: f.title,
+        description: f.description,
+        category: f.category,
+        department: f.department,
+        ward: f.ward,
+        location: f.location,
+        lat: f.lat,
+        lng: f.lng,
+        priority: f.priority,
+        status: 'NEW',
+        createdAt,
+        dueAt: createdAt + SLA_HOURS[f.priority] * 3.6e6,
+        supporters: 1,
+        ai: { category: f.category, confidence: 0.9, priority: f.priority },
+        assignedTo: null,
+        proof: null,
+    })
+}

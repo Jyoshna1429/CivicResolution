@@ -16,7 +16,16 @@ export const ROLE_LABEL = {
 
 // Menu items for each staff role. We add more as the pages get built.
 export const STAFF_NAV = {
-    OFFICER: [{ to: '/officer', label: 'Complaint queue' }],
-    WORKER: [{ to: '/worker', label: 'My tasks' }],
+    OFFICER: [
+        { to: '/officer', label: 'Complaint queue' },
+        { to: '/officer/workers', label: 'Workers' },
+        { to: '/officer/map', label: 'Ward map' },
+        { to: '/officer/profile', label: 'Profile' },
+    ],
+    WORKER: [
+        { to: '/worker', label: 'My tasks' },
+        { to: '/worker/done', label: 'Completed' },
+        { to: '/worker/profile', label: 'Profile' },
+    ],
     ADMIN: [{ to: '/admin', label: 'Overview' }],
 }

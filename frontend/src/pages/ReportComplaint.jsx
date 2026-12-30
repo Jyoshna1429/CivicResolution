@@ -16,7 +16,8 @@ import useSpeechToText from '../hooks/useSpeechToText'
 import { LANGUAGES } from '../i18n/languages'
 import LocationPicker from '../components/LocationPicker'
 import StatusChip from '../components/StatusChip'
-
+import { SERVICE_AREA } from '../config'
+import { isInsideServiceArea } from '../utils/geo'
 const schema = z.object({
     description: z.string().trim().min(20, 'Please describe the problem in at least 20 characters'),
     category: z.string().min(1, 'Choose a category'),
@@ -25,8 +26,11 @@ const schema = z.object({
     location: z
         .object({ lat: z.number(), lng: z.number() })
         .nullable()
-        .refine((v) => v !== null, 'Mark the location on the map'),
-    photo: z.any().refine((f) => !f?.[0] || f[0].size <= 5 * 1024 * 1024, 'The photo must be under 5 MB'),
+        .refine((v) => v !== null, 'Mark the location on the map')
+        .refine(
+            (v) => v === null || isInsideServiceArea(v),
+            `This location is outside ${SERVICE_AREA.name}'s service area. Please mark a place inside it.`
+        ),
 })
 
 const field = 'h-[42px] w-full rounded-lg border-[1.5px] border-slate-400 bg-white px-3 text-sm text-gray-800'
@@ -68,9 +72,29 @@ export default function ReportComplaint() {
     const [preview, setPreview] = useState(null)
 
     // Voice typing
-    const [speechLang, setSpeechLang] = useState(i18n.resolvedLanguage)
-    useEffect(() => setSpeechLang(i18n.resolvedLanguage), [i18n.resolvedLanguage])
-    const speechCode = LANGUAGES.find((l) => l.code === speechLang)?.speech ?? null
+
+    const [speechLang, setSpeechLang] = useState(
+        i18n.resolvedLanguage || i18n.language || 'en'
+    )
+
+    useEffect(() => {
+        setSpeechLang(
+            i18n.resolvedLanguage || i18n.language || 'en'
+        )
+    }, [i18n.resolvedLanguage, i18n.language])
+
+// Match both en and en-US, hi and hi-IN, etc.
+    const languageEntry =
+        LANGUAGES.find(
+            l => l.code.toLowerCase() === speechLang.toLowerCase()
+        ) ||
+        LANGUAGES.find(
+            l => l.code.toLowerCase().split('-')[0] ===
+                speechLang.toLowerCase().split('-')[0]
+        )
+
+    const speechCode = languageEntry?.speech ?? null
+
     const mic = useSpeechToText({
         lang: speechCode,
         onText: (txt) =>

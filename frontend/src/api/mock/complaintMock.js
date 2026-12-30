@@ -1,7 +1,9 @@
 import { DEPARTMENT_FOR } from '../../constants/complaint'
+import { wardFor } from '../../utils/geo'
+import { tasks, workers, addTask, SLA_HOURS } from './workStore'
 const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const complaints = [
+export const complaints = [
     { id: 'CVC-2026-004218', title: 'Large pothole near bus stand', category: 'Roads', location: 'Sector 5', status: 'IN_PROGRESS', createdAt: '2026-12-18' },
     { id: 'CVC-2026-004172', title: 'Street light not working', category: 'Electricity', location: 'Park Street', status: 'PENDING', createdAt: '2026-12-17' },
     { id: 'CVC-2026-004090', title: 'Garbage not collected for 4 days', category: 'Sanitation', location: 'Station Road', status: 'RESOLVED', createdAt: '2026-12-15' },
@@ -143,13 +145,25 @@ export const mockComplaintApi = {
         await delay(700)
         const id = `CVC-2026-00${nextId++}`
         const text = data.description.trim()
+        const ward = wardFor({ lat: data.lat, lng: data.lng })
+        const location = `${data.lat.toFixed(4)}, ${data.lng.toFixed(4)}`
+        const title = text.length > 60 ? text.slice(0, 60) + '…' : text
+
         complaints.unshift({
             id,
-            title: text.length > 60 ? text.slice(0, 60) + '…' : text,
+            title,
+            description: text,
             category: data.category,
-            location: `${data.lat.toFixed(4)}, ${data.lng.toFixed(4)}`,
+            priority: data.priority,
+            location,
+            ward,
             status: 'PENDING',
             createdAt: new Date().toISOString().slice(0, 10),
+        })
+
+        addTask({
+            id, title, description: text, category: data.category, department: data.department,
+            ward, location, lat: data.lat, lng: data.lng, priority: data.priority,
         })
         return { id }
     },
@@ -158,33 +172,66 @@ export const mockComplaintApi = {
         await delay(300)
         return { ok: true }
     },
+    async rate(id, { rating, comment }) {
+        await delay(500)
+        const c = complaints.find((x) => x.id === id)
+        if (!c) throw new Error('NOT_FOUND')
+        const task = tasks.find((t) => t.id === id)
+
+        if (rating === 'NOT_SATISFIED') {
+            if (task) {
+                task.status = 'NEW'
+                task.assignedTo = null
+                task.proof = null
+                task.reopened = true
+                task.reopenReason = comment
+                task.priority = 'HIGH'
+                task.dueAt = Date.now() + SLA_HOURS.HIGH * 3.6e6
+            }
+            c.status = 'PENDING'
+            c.reopened = true
+            c.rating = null
+            return { reopened: true }
+        }
+
+        c.rating = { value: rating, comment }
+        return { reopened: false }
+    },
     async getById(id) {
         await delay(400)
         const c = complaints.find((x) => x.id.toLowerCase() === String(id).toLowerCase())
         if (!c) throw new Error('NOT_FOUND')
 
+        const task = tasks.find((t) => t.id === c.id)
         const department = DEPARTMENT_FOR[c.category] ?? 'Public Works'
         const stages = [
             { label: 'Complaint submitted', detail: `Received with ID ${c.id}` },
             { label: 'Routed to department', detail: `Sent to ${department}` },
             { label: 'Officer assigned', detail: 'An officer has taken up your complaint' },
-            { label: 'Work in progress', detail: 'The field team is working on the issue' },
+            { label: 'Work in progress', detail: task?.status === 'PROOF_SUBMITTED' ? 'Work is done and is being checked' : 'The field team is working on the issue' },
             { label: 'Resolved', detail: 'The issue has been fixed' },
         ]
-        const doneCount = { PENDING: 2, IN_PROGRESS: 3, RESOLVED: 5 }[c.status] ?? 2
+        const doneCount = task
+            ? { NEW: 2, ASSIGNED: 3, IN_PROGRESS: 3, PROOF_SUBMITTED: 3, RESOLVED: 5 }[task.status]
+            : { PENDING: 2, IN_PROGRESS: 3, RESOLVED: 5 }[c.status] ?? 2
         const timeline = stages.map((s, i) => ({
             ...s,
             state: i < doneCount ? 'done' : i === doneCount ? 'current' : 'todo',
             at: i < doneCount ? c.createdAt : null,
         }))
 
+        const workerName = workers.find((w) => w.id === task?.assignedTo)?.name
         return {
             ...c,
             description: c.description ?? c.title,
             department,
             priority: c.priority ?? 'MEDIUM',
-            supporters: 3,
-            officer: c.status === 'PENDING' ? null : 'Officer R. Sharma',
+            supporters: task?.supporters ?? 3,
+            officer: workerName ?? (c.status === 'PENDING' ? null : 'Officer R. Sharma'),
+            ward: c.ward ?? 'Ward 3 (South East)',
+            proof: task?.status === 'RESOLVED' ? task.proof : null,
+            rating: c.rating ?? null,
+            reopened: Boolean(c.reopened),
             timeline,
         }
     },

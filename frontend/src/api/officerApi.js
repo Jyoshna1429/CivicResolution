@@ -9,4 +9,7 @@ export const realOfficerApi = {
     resolve: (id) => http.post(`/officer/complaints/${id}/resolve`).then((r) => r.data),
     sendBack: (id, reason) =>
         http.post(`/officer/complaints/${id}/send-back`, { reason }).then((r) => r.data),
+    setAvailability: (id, available) =>
+        http.patch(`/officer/workers/${id}`, { available }).then((r) => r.data),
+    addWorker: (data) => http.post('/officer/workers', data).then((r) => r.data),
 }

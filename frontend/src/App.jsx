@@ -17,6 +17,11 @@ import ComplaintsMap from './pages/ComplaintsMap'
 import Help from './pages/Help'
 import Profile from './pages/Profile'
 import OfficerDashboard from './pages/OfficerDashboard'
+import WorkerTasks from './pages/WorkerTasks'
+import WorkerTaskDetail from './pages/WorkerTaskDetail'
+import OfficerWorkers from './pages/OfficerWorkers'
+import OfficerMap from './pages/OfficerMap'
+import StaffProfile from './pages/StaffProfile'
 const staffGuard = (role, children) => (
     <ProtectedRoute roles={[role]} loginPath="/staff/login">
         {children}
@@ -55,12 +60,18 @@ export default function App() {
 
                     {/* Officer */}
                     <Route element={staffGuard('OFFICER', <StaffLayout />)}>
-                        <Route path="/officer" element={<OfficerDashboard/>} />
+                        <Route path="/officer" element={<OfficerDashboard />} />
+                        <Route path="/officer/workers" element={<OfficerWorkers />} />
+                        <Route path="/officer/map" element={<OfficerMap />} />
+                        <Route path="/officer/profile" element={<StaffProfile />} />
                     </Route>
 
                     {/* Field worker */}
                     <Route element={staffGuard('WORKER', <StaffLayout />)}>
-                        <Route path="/worker" element={<StaffHome />} />
+                        <Route path="/worker" element={<WorkerTasks mode="open" />} />
+                        <Route path="/worker/done" element={<WorkerTasks mode="done" />} />
+                        <Route path="/worker/tasks/:id" element={<WorkerTaskDetail />} />
+                        <Route path="/worker/profile" element={<StaffProfile />} />
                     </Route>
 
                     {/* Admin */}

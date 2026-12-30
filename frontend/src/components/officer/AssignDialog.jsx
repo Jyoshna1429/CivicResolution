@@ -40,7 +40,7 @@ export default function AssignDialog({ task, workers, onClose, onDone }) {
                     <label htmlFor="worker" className={label}>Worker</label>
                     <select id="worker" value={workerId} onChange={(e) => setWorkerId(e.target.value)} className={field}>
                         <option value="">Choose a worker</option>
-                        {workers.map((w) => (
+                        {workers.filter((w) => w.available).map((w) => (
                             <option key={w.id} value={w.id}>{w.name} ({w.activeTasks} active)</option>
                         ))}
                     </select>

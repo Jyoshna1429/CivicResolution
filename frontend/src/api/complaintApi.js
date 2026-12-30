@@ -21,4 +21,5 @@ export const realComplaintApi = {
     },
     getById: (id) => http.get(`/complaints/${id}`).then((res) => res.data),
     sendReminder: (id) => http.post(`/complaints/${id}/reminder`).then((res) => res.data),
+    rate: (id, data) => http.post(`/complaints/${id}/rating`, data).then((res) => res.data),
 }

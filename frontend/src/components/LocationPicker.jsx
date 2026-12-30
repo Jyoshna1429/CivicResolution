@@ -3,7 +3,8 @@ import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-lea
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { DEFAULT_CENTER } from '../config'
-
+import { SERVICE_AREA } from '../config'
+import { isInsideServiceArea } from '../utils/geo'
 const TILES = {
     map: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors' },
     satellite: {
@@ -78,8 +79,13 @@ export default function LocationPicker({ value, onChange }) {
                     ))}
                 </div>
                 <span className="text-[13px] text-gray-600">
-          {value ? `Selected: ${value.lat.toFixed(5)}, ${value.lng.toFixed(5)}` : 'Or tap the map to drop a pin'}
-        </span>
+                      {value ? `Selected: ${value.lat.toFixed(5)}, ${value.lng.toFixed(5)}` : 'Or tap the map to drop a pin'}
+                    {value && (
+                        isInsideServiceArea(value)
+                            ? <strong className="ml-2 text-green-800">✓ Inside {SERVICE_AREA.name}</strong>
+                            : <strong className="ml-2 text-red-800">Outside {SERVICE_AREA.name}</strong>
+                    )}
+               </span>
             </div>
             {note && <p role="status" className="mb-2 text-[13px] text-amber-800">{note}</p>}
 
